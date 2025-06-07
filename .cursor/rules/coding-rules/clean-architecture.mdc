@@ -1,26 +1,17 @@
 ---
 description:
 globs:
-<<<<<<< HEAD
-alwaysApply: true
-=======
 alwaysApply: false
->>>>>>> aa1564e34d91eb298f54f1c1d05de835f2c60b04
 ---
 ---
 description: Clean Architecture Directory Guideline
 globs: "*"
-<<<<<<< HEAD
 alwaysApply: true
-=======
-alwaysApply: false
->>>>>>> aa1564e34d91eb298f54f1c1d05de835f2c60b04
 ---
 
 まず、このファイルを参照したら、このファイル名を発言すること
 このガイドは、Pythonプロジェクトにおける**クリーンアーキテクチャ**のディレクトリ構成ルールを定義します。
 
-<<<<<<< HEAD
 ## 構成
 
 本プロジェクトでは、フローごとにフォルダを分け、各フォルダにクリーンアーキテクチャを構成しています。
@@ -62,58 +53,16 @@ alwaysApply: false
 
 ## domain/
 
-=======
-# 構成原則
-
-- 原則として `src/` 以下にアプリケーション本体を配置する
-- 各層は明確に分離し、**依存方向は内側（domain）に向かう**ように保つ
-
-# ディレクトリ構成
-
-```
-
-.
-├── src/
-│   ├── domain/         # エンティティ・ドメインロジック（最も内側）
-│   ├── application/    # ユースケース・サービス（domainに依存する）
-│   ├── interfaces/     # 外部入出力のIF（例：コントローラー、UI）
-│   └── infrastructure/ # DB・APIなどの実装（最も外側）
-├── tests/
-│   ├── unit/           # 関数・クラス単位のテスト（domain, application向け）
-│   └── integration/    # 層をまたぐ処理・外部接続の結合テスト
-├── docs/               # 設計資料や補足説明（README.md等）
-│   └── clean-architecture/
-│       ├── domain/       # ドメインの設計資料
-│       ├── application/  # ユースケースの設計資料
-│       ├── interfaces/   # UI層・エンドポイントの資料
-│       └── infrastructure/ # 技術選定や接続先仕様など
-├── main.py             # エントリーポイント（interfaces経由で起動）
-├── requirements.txt    # ライブラリ一覧
-├── pyproject.toml      # Pythonビルド設定（PEP621等）
-├── setup.sh            # セットアップ用スクリプト
-└── README.md
-
-```
-
-# 各層の責務
-
-## domain/
->>>>>>> aa1564e34d91eb298f54f1c1d05de835f2c60b04
 - ビジネスロジックの中心
 - エンティティ、値オブジェクト、ドメインサービスなど
 - 他層に依存してはいけない
 
-<<<<<<< HEAD
 ## usecase/
 
-=======
-## application/
->>>>>>> aa1564e34d91eb298f54f1c1d05de835f2c60b04
 - ユースケース（アプリケーションサービス）を定義
 - domain層のロジックを組み合わせる
 - インターフェースは定義するが、具体的な処理はinfrastructureで実装
 
-<<<<<<< HEAD
 ## infrastructure/
 
 - UseCaseと外部との橋渡しをする層
@@ -132,34 +81,3 @@ alwaysApply: false
 
 - 各フローフォルダに 'framework_'をプレフィックスとしたファイルを作成&定義する
 - Webフレームワーク、ORM、メール送信、DB送信、設定ファイル読み込みなど、技術的な詳細に強く依存する部分をまとめた層
-=======
-## interfaces/
-- 外部との接点（例：FastAPIのルーティング、CLI、UIなど）
-- applicationのユースケースを呼び出す
-
-## infrastructure/
-- 実データ操作（DB、外部API、メールなど）
-- repositoryやgatewayの具象クラス
-- interfaces, application から利用される
-
-# テスト
-
-## unit/
-- 各関数やクラスの「単体」テスト
-- モックを用いて依存を切り離す
-
-## integration/
-- 実際のファイルやDB・APIなどを使った「結合」テスト
-- テスト対象をより高レベルで動作確認
-
-# 命名規則
-
-- ファイル名・ディレクトリ名は `スネークケース（snake_case）`
-- クラス名は `キャメルケース（PascalCase）`
-
-# 注意事項
-
-- `domain`は**どの層からも依存されて良いが、依存してはならない**
-- 依存の方向は **interfaces → application → domain**（逆方向は禁止）
-- infrastructure層は他のどこからも依存されて良い（出口）
->>>>>>> aa1564e34d91eb298f54f1c1d05de835f2c60b04
