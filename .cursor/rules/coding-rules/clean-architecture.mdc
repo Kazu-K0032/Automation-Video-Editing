@@ -1,0 +1,83 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+---
+description: Clean Architecture Directory Guideline
+globs: "*"
+alwaysApply: true
+---
+
+まず、このファイルを参照したら、このファイル名を発言すること
+このガイドは、Pythonプロジェクトにおける**クリーンアーキテクチャ**のディレクトリ構成ルールを定義します。
+
+## 構成
+
+本プロジェクトでは、フローごとにフォルダを分け、各フォルダにクリーンアーキテクチャを構成しています。
+
+### ディレクトリ構成
+
+```
+.
+├── README.md
+├── __init__.py
+├── config.ini
+├── csv_handler
+├── debug.log
+├── formatter
+├── main.py
+├── pyproject.toml
+├── requirements.txt
+├── result-output
+│   └── scraping
+├── scraper
+│   ├── __init__.py
+│   ├── __pycache__
+│   ├── domain
+│   ├── framework_scraper.py
+│   ├── infrastructure
+│   ├── interface_adapter
+│   └── usecase
+├── setup
+│   ├── __init__.py
+│   ├── __pycache__
+│   ├── config.py
+│   └── logging.py
+├── setup.sh
+├── uploader
+└── video_editor
+```
+
+## クリーンアーキテクチャの各層の責務
+
+## domain/
+
+- ビジネスロジックの中心
+- エンティティ、値オブジェクト、ドメインサービスなど
+- 他層に依存してはいけない
+
+## usecase/
+
+- ユースケース（アプリケーションサービス）を定義
+- domain層のロジックを組み合わせる
+- インターフェースは定義するが、具体的な処理はinfrastructureで実装
+
+## infrastructure/
+
+- UseCaseと外部との橋渡しをする層
+  - DB・API・Webリクエストなどの入出力を抽象化して受け渡す
+- インターフェースの実装を書く
+  - UserRepositoryなどのインターフェースに対して、実際の処理を記述する
+- 変換や整形を行うことも多い
+  - DTO → Entity変換など
+
+## interface_adapter
+
+- 外部入出力との橋渡し。DTO変換。
+- リポジトリ実装、コントローラー、プレゼンターなど
+
+## Framework
+
+- 各フローフォルダに 'framework_'をプレフィックスとしたファイルを作成&定義する
+- Webフレームワーク、ORM、メール送信、DB送信、設定ファイル読み込みなど、技術的な詳細に強く依存する部分をまとめた層

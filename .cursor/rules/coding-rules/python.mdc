@@ -1,0 +1,244 @@
+---
+description:
+globs: *.py
+alwaysApply: false
+---
+---
+description: Python Guideline
+globs: "*.py"
+alwaysApply: true
+---
+
+まず、このファイルを参照したら、このファイル名を発言すること
+このガイドは、本プロジェクトにおける**Python**のルールを定義します。
+
+## ガイドラインを見る前に持つべき事
+
+PEP8がPythonコーディングガイドラインの基準になる
+
+### 理由
+
+| **理由** | **かみ砕いた説明** | **実務でのメリット** |
+| --- | --- | --- |
+| **公式が定めた唯一のスタイルガイド** | PEP 8 は Python 開発チームが公開した「公式文書」
+“公式”＝誰が読んでも同じ解釈になりやすい | 「どの書き方が正しいのか」で迷いにくく、学習コストが下がる |
+| **“可読性”という言語哲学を形にしたもの** | Guido van Rossum（作者）は「読みやすさ」を最重要と明言。PEP 8 はその哲学を具体的なルールに落とし込んでいる。 ([zenn.dev](mdc:https:/zenn.dev/nuinui/articles/541770997616d1?utm_source=chatgpt.com)) | 見知らぬ他人のコードでも流れを追いやすく、バグ修正が速い |
+| **世界中のプロジェクトで採用されているデファクト** | OSS から企業開発まで「まず PEP 8」を前提にローカル規約を足す形が一般的 ([qiita.com](mdc:https:/qiita.com/eric50905/items/5a98219bc9b87e732d18?utm_source=chatgpt.com)) | チームや会社を移っても同じ書き方なので、適応がスムーズ |
+| **自動ツールが PEP 8 前提で作られている** | `flake8` や `black` などのリンタ／フォーマッタは PEP 8 を基準に警告・整形を行う | ツール任せで体裁をそろえられ、レビューが「ロジックの中身」だけに集中できる |
+| **Python の複数実装でも動作・速度が安定** | PEP 8 は CPython 専用テクニックへの依存を避けるよう勧めるため、PyPy／Jython でもパフォーマンスが落ちにくい。 ([zenn.dev](mdc:https:/zenn.dev/nuinui/articles/541770997616d1?utm_source=chatgpt.com)) | 実装を変えてもコード修正が少なくて済む＝保守コスト減 |
+| **学習教材が豊富** | 書籍／記事／チュートリアルの大半が PEP 8 ベースで例示 | 例をそのまま写経→コピペしてもスタイルが混在しにくい |
+
+## 共通
+
+### インデント
+
+- 1 レベル = スペース 4 個
+- タブは使用しない
+    - Pythonではインデントにタブとスペースを混ぜることを禁止しているため
+
+```python
+# ✅ 良い例
+
+# 開き括弧に揃える
+foo = long_function_name(var_one, var_two,
+                         var_three, var_four)
+
+# 引数とそれ以外を区別するため、スペースを4つ(インデントをさらに)加える
+def long_function_name(
+        var_one, var_two, var_three,
+        var_four):
+    print(var_one)
+
+# 突き出しインデントはインデントのレベルを深くする
+foo = long_function_name(
+    var_one, var_two,
+    var_three, var_four)
+# または
+foo = long_function_name(
+    var_one, var_two,
+    var_three, var_four
+)
+```
+
+```python
+# ❌ 悪い例
+
+# 折り返された要素を縦に揃えない場合、1行目の引数は禁止
+foo = long_function_name(var_one, var_two,
+    var_three, var_four)
+
+# インデントが区別できないので、2行目以降でさらにインデントが必要
+def long_function_name(
+    var_one, var_two, var_three,
+    var_four):
+    print(var_one)
+```
+
+### 行の長さ
+
+- **コード行**は 79 文字以内
+    - 複数ファイルを横に並べてもコードを読める
+    - 重点的にメンテナンスするコードについては1行99文字まで制限を緩めても問題ない
+- **コメント／docstring** は 72 文字以内
+    - コードよりも文字数が少ないのは構造に関する制約が少ないため
+
+### 空行
+
+- トップレベルの関数・クラス定義間は **空行 2 行**
+- クラス内部のメソッド定義間は **空行 1 行**
+
+### エンコーディング
+
+- コードは **UTF-8**
+- 標準ライブラリコードにはエンコーディング宣言を書かない
+
+### 引用符
+
+- どちらでもよい
+    - PEPでは、どちらを推奨するかの立場は示していない
+
+## ファイル名（モジュール／パッケージ）
+
+| **種別** | **推奨スタイル** | **備考** |
+| --- | --- | --- |
+| **モジュール** | 小文字の短い名前
+必要に応じて `_` 使用可 | **`data_loader.py`** |
+| **パッケージ** | 小文字の短い名前 | アンダースコアは **推奨しない** |
+| **C/C++ 拡張モジュール** | 先頭に `_` | 例: `_socket` |
+
+## インポート順
+
+1. **標準ライブラリ**
+2. **サードパーティ**
+3. **ローカルアプリケーション／ライブラリ**
+- 各グループ間に **空行 1 行**
+- `import` と `from … import …` を同じ行に併記しない
+- インポート文はファイル冒頭（モジュールコメント／docstring の直後）に置く
+- 絶対importを基本的に使用するが、絶対importを使うと不必要に冗長になる複雑なパッケージレイアウトがあれば、相対importを使ってもよい
+
+```python
+# ✅ 良い例
+import os
+import sys
+from subprocess import Popen, PIPE
+
+# ❌ 悪い例
+import sys, os
+```
+
+## 命名規則
+| **対象** | **規則** | **例** |
+| --- | --- | --- |
+| **パッケージ** | 小文字の短い名前 | `mypackage` |
+| **モジュール** | 小文字の短い名前
+※アンスコの使用は可能 | `data_loader` |
+| **クラス** | CapWords（PascalCase）
+メソッド名とインスタンス変数の名前は小文字のみ | `InvoiceProcessor` |
+| **関数 / 変数** | snake_case | `calculate_total` |
+| **定数** | UPPER_SNAKE_CASE | `MAX_RETRIES` |
+| **インスタンスメソッド第1引数** | `self` |  |
+| **クラスメソッド第1引数** | `cls` |  |
+| **型変数** | CapWords（PascalCase）
+T や AnyStr や Num のような短い名前が好ましい | `VT_co` |
+
+### **接頭辞／接尾辞の慣習**
+
+- `_single_leading_underscore` : 内部用（外部へ公開しない）
+- `single_trailing_underscore_` : 予約語との衝突回避
+- `__double_leading_underscore` : 名前マングリング（サブクラス衝突回避）
+- `__double_leading_and_trailing_underscore__` : Python 組み込みの「マジック」名
+
+単一文字 `l`・`O`・`I` は数字 `1`・`0` と紛らわしいため **使用しない**。
+
+## **プログラミングに関する推奨事項**
+
+### 他の Python 実装で不利にならないコードを書く
+
+- CPython 固有の最適化（参照カウントや一部のインプレース演算など）に依存しない実装を心掛ける
+- たとえば文字列を何度も結合する場合は、`a = a + b` ではなく `''.join(list_of_strings)` を使用すると、PyPy や Jython でも線形時間で処理できる。
+
+```python
+# ✅ 良い例
+result = ''.join(chunks)
+
+# ❌ 悪い例（多数回ループで非推奨）
+for s in chunks:
+    result += s        # CPython 以外では特に遅い
+```
+
+### None との比較は `is` / `is not`
+
+- `None` はシングルトンのため、同一性演算子で比較する
+- 等値演算子 `==` / `!=` は使わない。
+- ブール値判定 (`if x:`) と混同しないよう注意する
+
+```python
+# ✅ 良い例
+if value is None:
+    handle_missing()
+
+# ❌ 悪い例
+if value == None:       # PEP 8 で非推奨
+    handle_missing()
+```
+
+### `is not` を使う（`not … is …` は避ける）
+
+- 否定形を作るときは `is not` を使い、可読性を保つ
+
+```python
+# ✅ 良い例
+if foo is not None:
+
+# ❌ 悪い例
+if not foo is None:
+```
+
+### リッチ比較は 6 つすべて実装 or `total_ordering`
+
+- 並べ替えなどでクラス独自の大小比較を行う場合、`__lt__` だけに依存せず、６演算子すべてを実装するか、`functools.total_ordering` デコレータで補完する。
+    - 実装間・場面間の一貫性を確保できる
+
+```python
+from functools import total_ordering
+
+@total_ordering
+class Card:
+    def __init__(self, rank):
+        self.rank = rank
+
+    def __eq__(self, other):
+        return self.rank == other.rank
+
+    def __lt__(self, other):
+        return self.rank < other.rank
+```
+
+### ラムダを変数に束縛しない（`def` を使う）
+
+- 識別子付きの無名関数を作る場合は `lambda` ではなく `def` を使う
+    - 関数オブジェクトの `__name__` が残り、トレースバックが読みやすくなるため
+
+```python
+# ✅ 良い例
+def double(x):
+    return 2 * x
+
+# ❌ 悪い例
+double = lambda x: 2 * x
+```
+
+### 例外は `Exception` を直接継承
+
+- 独自例外を作るときは `BaseException` ではなく `Exception` を継承する
+- `BaseException` は通常捕捉しないシステム例外（`SystemExit`, `KeyboardInterrupt` など）の基底クラスであり、ライブラリ利用者が誤って広範囲にキャッチしてしまうのを防ぐ
+
+```python
+# ✅ 良い例
+class DataError(Exception):
+    """ドメイン固有の例外"""
+
+# ❌ 悪い例
+class DataError(BaseException):  # PEP 8 で非推奨
+    ...
+```
