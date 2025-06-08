@@ -3,16 +3,16 @@
 このモジュールはあにまんchのHTMLからコメントやタイトルを抽出する機能を提供します。
 """
 
-import logging
-from typing import List, Optional
+from typing import List, Optional, Set, Union
 
 from bs4 import BeautifulSoup, Tag
+from bs4.element import PageElement
 
 from scraper.domain.comment_data import CommentData
 from scraper.infrastructure.image_downloader import ImageDownloader
-from scraper.usecase.animan.get_url_prefix import get_image_url_prefix
+from scraper.usecase.animan.get_image_url_prefix import get_image_url_prefix
 from scraper.usecase.validate.is_valid_url import is_valid_url
-from setup.logging import setup_logging
+from setup.config import Config
 
 
 def parseTitle(html: str) -> str:
@@ -24,14 +24,13 @@ def parseTitle(html: str) -> str:
     return title.strip() if title else ""
 
 
-def parseComments(
+def parse_comments(
     html: str,  # htmlコンテンツ
     is_sub: bool = False,  # サブコメントかどうか
     image_downloader: Optional[ImageDownloader] = None,  # 画像ダウンローダー
 ) -> List[CommentData]:
     """HTMLからコメントを抽出し、CommentDataのリストとして返す."""
     comments = []
-    setup_logging()
     # htmlからコメントを抽出
     soup = BeautifulSoup(html, "html.parser")
 
@@ -40,7 +39,12 @@ def parseComments(
     comment_date = "commentdate" if is_sub else "resdate"
     comment_text = "commentbody" if is_sub else "t_b"
 
-    for comment in soup.find_all("div", class_=comment_wrap):  # type: ignore
+    # コメント要素を取得
+    comment_elements = soup.find_all(
+        "div", class_=comment_wrap
+    )  # type: ignore
+
+    for comment in comment_elements:
         # コメント番号の抽出
         num_element = comment.find(  # type: ignore
             "span", class_=comment_number  # type: ignore
@@ -52,134 +56,145 @@ def parseComments(
             if num_element and num_element.text.isdigit()
             else None
         )
+
         # コメント本文の抽出
         c_text = comment.find("div", class_=comment_text)  # type: ignore
         c_text = c_text.get_text(strip=True) if c_text else ""
+
         # コメント日時の抽出
         c_date = comment.find("span", class_=comment_date)  # type: ignore
         c_date = c_date.get_text(strip=True) if c_date else ""
 
         # 画像の処理（画像ダウンローダーが指定されている場合）
         image_paths = []
-        if image_downloader:
-            # resの範囲内の画像を取得
-            for img in comment.find_all("img"):  # type: ignore
-                img_url = img.get("src")  # type: ignore
-                if img_url:
-                    if isinstance(img_url, str) and img_url.startswith("//"):
-                        img_url = f"https:{img_url}"
-                    elif isinstance(img_url, str) and img_url.startswith("/"):
-                        img_url = f"https://animanch.com{img_url}"
-                    if isinstance(img_url, str) and is_valid_url(img_url):
-                        saved_path = image_downloader.save_image(
-                            img_url,
-                            image_downloader.base_dir,
-                            prefix=get_image_url_prefix(img_url),
-                        )
-                        image_paths.append(saved_path)
+        if image_downloader and not is_sub:
+            image_paths = _process_comment_images(comment, image_downloader)
 
         # コメントデータの設定
-        comments.append(
-            CommentData(
-                num=None if is_sub else num,
-                num_sub=num if is_sub else None,
-                comment=c_text,
-                date=c_date,
-                images=image_paths,
-            )
+        data = CommentData(
+            num=None if is_sub else num,
+            num_sub=num if is_sub else None,
+            comment=c_text,
+            date=c_date,
+            images=image_paths,
         )
+        comments.append(data)
+
     return comments
 
 
-def process_comment_images(
-    self,
-    comment: Tag,  # type: ignore
-    save_dir: str,
-    prefix: Optional[str] = None,
+def _process_comment_images(
+    comment: Union[BeautifulSoup, Tag, PageElement],
+    image_downloader: ImageDownloader,
 ) -> List[str]:
     """コメント内の画像を処理する.
 
     Args:
-        comment (Tag): コメント要素.
-        save_dir (str): 保存先ディレクトリ.
-        prefix (Optional[str]): ファイル名のプレフィックス.
+        comment (Union[BeautifulSoup, Tag, PageElement]): コメント要素.
+        image_downloader (ImageDownloader): 画像ダウンローダー.
 
     Returns:
         List[str]: 保存した画像のパスのリスト.
     """
     image_paths = []
-    setup_logging()
+    processed_urls: Set[str] = set()
+    image_urls: List[Optional[str]] = []
 
-    # コメント内の画像を取得
+    # コメント内の画像を収集
     for img in comment.find_all("img"):  # type: ignore
-        logging.info("ログ開始")
-        raise Exception("test")
-        img_url = img.get("src")
-        if not img_url:
-            continue
+        img_url = img.get("src")  # type: ignore
+        image_urls.append(img_url)  # type: ignore
 
-        # URLの正規化
-        if isinstance(img_url, str):
-            if img_url.startswith("//"):
-                img_url = f"https:{img_url}"
-            elif img_url.startswith("/"):
-                img_url = f"https://animanch.com{img_url}"
-
-            if is_valid_url(img_url):
-                saved_path = self.save_image(img_url, save_dir, prefix)
-                image_paths.append(saved_path)
-
-    raise Exception("test")
-    # 兄弟要素の処理
-    sibling = comment.next_sibling
+    # 兄弟要素をたどって画像も収集
+    sibling: Optional[Union[Tag, PageElement]] = comment.next_sibling
     while sibling:
-        if not hasattr(sibling, "name") or not sibling.name:
-            sibling = sibling.next_sibling
+        if not hasattr(sibling, "name") or not sibling.name:  # type: ignore
+            sibling = sibling.next_sibling  # type: ignore
             continue
 
-        if sibling.name == "div":
-            # 次のコメントまで
-            if "res" in sibling.get("class", []):
-                break
-            if "yyi-rinker-contents" in sibling.get("class", []):
-                break
-            if "yyi-rinker-box" in sibling.get("class", []):
+        if sibling.name == "div":  # type: ignore
+            # 次のコメントまでのブロックを取得
+            break_classes = [
+                "res",
+                "yyi-rinker-contents",
+                "yyi-rinker-box",
+            ]
+            if any(
+                cls in sibling.get("class", [])  # type: ignore
+                for cls in break_classes
+            ):
                 break
 
             # 画像ブロックの処理
-            if "compImage" in sibling.get("class", []):
+            if "compImage" in sibling.get("class", []):  # type: ignore
                 for img in sibling.find_all("img"):  # type: ignore
-                    img_url = img.get("src")
-                    if not img_url:
-                        continue
-
-                    if isinstance(img_url, str):
-                        if img_url.startswith("//"):
-                            img_url = f"https:{img_url}"
-                        elif img_url.startswith("/"):
-                            img_url = f"https://animanch.com{img_url}"
-
-                        if is_valid_url(img_url):
-                            saved_path = self.save_image(
-                                img_url, save_dir, prefix
-                            )
-                            image_paths.append(saved_path)
+                    img_url = img.get("src")  # type: ignore
+                    image_urls.append(img_url)  # type: ignore
 
             # 動画ブロックの処理
-            if "compMovie" in sibling.get("class", []):
+            if "compMovie" in sibling.get("class", []):  # type: ignore
                 iframe_tag = sibling.find("iframe")  # type: ignore
-                video_thumb = self.get_youtube_thumbnail(
-                    iframe_tag, save_dir, prefix
-                )
-                image_paths.extend(video_thumb)
+                if iframe_tag:
+                    video_thumb = image_downloader.save_youtube_thumbnail(
+                        iframe_tag, image_downloader.base_dir
+                    )
+                    if video_thumb:
+                        image_paths.append(video_thumb)
 
-        if sibling.name == "section":
+        if sibling.name == "section":  # type: ignore
             break
 
-        sibling = sibling.next_sibling
+        sibling = sibling.next_sibling  # type: ignore
 
-    # Twitterの処理
+    # 収集した画像URLを処理
+    for img_url in image_urls:
+        if saved_path := _process_image_url(
+            img_url, image_downloader, processed_urls
+        ):
+            image_paths.append(saved_path)
+
+    # Twitterの処理（兄弟要素のループの外に移動）
     if comment.find("blockquote", class_="twitter-tweet"):  # type: ignore
-        image_paths.append(f"{save_dir}/alternative/logo_twitterX.jpg")
+        saved_path = Config.SCRAPING_DEFAULT_X_IMAGE
+        image_paths.append(saved_path)
 
     return image_paths
+
+
+def _process_image_url(
+    img_url: Optional[str],
+    image_downloader: ImageDownloader,
+    processed_urls: Set[str],
+) -> Optional[str]:
+    """画像URLを処理する.
+
+    Args:
+        img_url (Optional[str]): 画像のURL
+        image_downloader (ImageDownloader): 画像ダウンローダー
+        processed_urls (Set[str]): 処理済みのURLセット
+
+    Returns:
+        Optional[str]: 保存した画像のパス、処理できない場合はNone
+    """
+    if not img_url or not isinstance(img_url, str):
+        return None
+
+    if img_url in processed_urls:
+        return None
+
+    if img_url.startswith("//"):
+        # プロトコル相対URLに対応
+        img_url = f"https:{img_url}"
+    elif img_url.startswith("/"):
+        # パス相対URLに対応
+        img_url = f"https://animanch.com{img_url}"
+
+    if not is_valid_url(img_url):
+        return None
+
+    processed_urls.add(img_url)
+    return image_downloader.save_image(
+        img_url,
+        image_downloader.base_dir,
+        prefix=get_image_url_prefix(img_url),
+    )

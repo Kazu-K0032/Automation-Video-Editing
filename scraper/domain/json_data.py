@@ -1,3 +1,5 @@
+"""JSONデータを扱うためのドメインクラス."""
+
 from dataclasses import dataclass, field
 from typing import Dict, List
 
@@ -5,6 +7,8 @@ from typing import Dict, List
 # 作成するJSONデータのデータクラス
 @dataclass
 class JsonData:
+    """JSONデータを表すクラス."""
+
     title: str = ""
     url: str = ""
     file_path: str = ""

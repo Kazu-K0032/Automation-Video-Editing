@@ -1,1 +1,1 @@
-# YouTube投稿処理
+"""YouTube投稿処理."""

@@ -1,14 +1,8 @@
-import logging
-
-from setup.logging import setup_logging
+"""メイン実行ファイル."""
 
 
 def main():
-    # ロギングの設定
-    setup_logging()
-
-    # ログの出力テスト
-    logging.info("ログ開始")
+    """メイン関数."""
 
 
 if __name__ == "__main__":

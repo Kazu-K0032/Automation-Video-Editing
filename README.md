@@ -36,3 +36,10 @@ source .venv/bin/activate
 ```bash
 pre-commit run --all-files
 ```
+
+## 開発
+
+### 注意点
+
+- setup_logging関数を何度も追加しない(追加した分同じ値がログに出力されるため)
+  - 書き方は`logging.info("data: %s", data)`のような形式で書く(カスタムフォーマットを適用させるため)

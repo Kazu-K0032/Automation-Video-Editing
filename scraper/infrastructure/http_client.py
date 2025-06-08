@@ -1,4 +1,4 @@
-# HTTP通信のラッパー
+"""HTTPクライアントの実装."""
 
 from typing import Optional
 
@@ -6,11 +6,13 @@ import requests
 
 
 class HttpClient:
-    def getHTML(
+    """HTTPクライアント."""
+
+    def get_html(
         self, url: str, headers: Optional[dict] = None, timeout: int = 10
     ) -> str:
         """
-        HTTP GETリクエストを実行し、レスポンスを返す
+        HTTP GETリクエストを実行し、レスポンスを返す.
 
         Args:
           url (str): リクエストを送信するURL
