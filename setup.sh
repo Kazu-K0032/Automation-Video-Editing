@@ -14,7 +14,11 @@ fi
 # 必要なシステムパッケージのインストール
 echo "📦 必要なシステムパッケージをインストールします..."
 sudo apt-get update
-sudo apt-get install -y python3.12-venv python3.12-full
+sudo apt-get install -y \
+    python3.12-venv \
+    python3.12-full \
+    git \
+    curl
 
 # 仮想環境の作成
 echo "🔧 仮想環境を作成します..."
@@ -32,8 +36,9 @@ pip install --upgrade pip
 echo "📚 必要なPythonパッケージをインストールします..."
 pip install -r requirements.txt
 
-# pre-commitのセットアップ
+# pre-commitのインストールとセットアップ
 echo "🔍 pre-commitをセットアップします..."
+pip install pre-commit
 pre-commit install
 
 # mypyの設定
