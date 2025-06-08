@@ -28,7 +28,7 @@ build/
 config.ini
 
 # 出力結果
-result-output/
+★result-output/
 
 # tmpファイル
 tmp.*
